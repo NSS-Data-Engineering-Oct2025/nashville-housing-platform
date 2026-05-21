@@ -9,8 +9,8 @@
 # Connection handling: all Snowflake connections go through get_snowflake_conn()
 # in utils.py — no direct snowflake.connector calls in this module.
 
-from datetime import datetime, timezone
 import io
+from datetime import UTC, datetime
 
 import httpx
 import polars as pl
@@ -156,7 +156,7 @@ def melt_zillow(df: pl.DataFrame, metric_type: str) -> pl.DataFrame:
         value_name="value",
     )
 
-    ingested_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    ingested_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
 
     df_long = df_long.with_columns([
         pl.col("RegionName").cast(pl.Utf8).alias("zip_code"),

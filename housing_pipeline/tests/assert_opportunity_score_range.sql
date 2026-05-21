@@ -1,4 +1,3 @@
--- Fails if any zip has a score outside 0-100
 
 select
     zip_code,

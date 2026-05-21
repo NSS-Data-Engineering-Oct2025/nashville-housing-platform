@@ -42,3 +42,8 @@ Thumbs.db
 
 # TBI raw data — manual annual downloads, do not commit
 data/tbi_raw/
+
+# ── Dashboard static assets ───────────────────────────────────────────────────
+# GeoJSON boundary files are uploaded to Snowflake stage via
+# scripts/fetch_nashville_geojson.py — no need to track in git.
+dashboard/*.geojson

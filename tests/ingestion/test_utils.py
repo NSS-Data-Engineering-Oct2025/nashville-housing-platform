@@ -1,15 +1,5 @@
-# tests/ingestion/test_utils.py
-#
-# Unit tests for ingestion/utils.py.
-# All Snowflake connections are mocked — no real database required.
-#
-# MagicMock handles the context manager protocol automatically:
-#   with get_snowflake_conn() as conn:   → conn is a MagicMock
-#       cursor = conn.cursor()           → cursor is a MagicMock
-#       cursor.execute(...)             → no-op, returns MagicMock
 
 from unittest.mock import MagicMock, patch
-
 
 from ingestion.utils import (
     get_pipeline_state,
@@ -19,8 +9,6 @@ from ingestion.utils import (
     write_to_snowflake,
 )
 
-
-# ── write_to_snowflake ─────────────────────────────────────────────────────────
 
 class TestWriteToSnowflake:
     def test_empty_rows_returns_zero_without_db_call(self):
@@ -45,7 +33,6 @@ class TestWriteToSnowflake:
         assert result == 2
 
     def test_generated_sql_contains_table_name(self):
-        """The INSERT statement must reference the correct table."""
         captured_sql = []
 
         def capture_executemany(sql, _rows):
@@ -54,7 +41,6 @@ class TestWriteToSnowflake:
         mock_cursor = MagicMock()
         mock_cursor.executemany.side_effect = capture_executemany
 
-        # Wire up the context manager chain manually
         mock_conn_obj = MagicMock()
         mock_conn_obj.__enter__ = MagicMock(return_value=mock_conn_obj)
         mock_conn_obj.__exit__ = MagicMock(return_value=None)
@@ -94,11 +80,8 @@ class TestWriteToSnowflake:
         assert "STAGING.BUILDING_PERMITS" in captured_sql[0]
 
 
-# ── get_pipeline_state ─────────────────────────────────────────────────────────
-
 class TestGetPipelineState:
     def _conn_returning(self, row):
-        """Build a mock connection whose cursor.fetchone() returns `row`."""
         mock_cursor = MagicMock()
         mock_cursor.fetchone.return_value = row
         mock_conn = MagicMock()
@@ -134,8 +117,6 @@ class TestGetPipelineState:
         assert state["last_etag"] is None
 
 
-# ── get_watermark ──────────────────────────────────────────────────────────────
-
 class TestGetWatermark:
     def test_returns_watermark_date_from_state(self):
         with patch("ingestion.utils.get_pipeline_state") as mock_gps:
@@ -152,8 +133,6 @@ class TestGetWatermark:
 
         assert result is None
 
-
-# ── update_watermark ───────────────────────────────────────────────────────────
 
 class TestUpdateWatermark:
     def test_sql_targets_pipeline_state_table(self):
@@ -179,7 +158,6 @@ class TestUpdateWatermark:
         assert "2024-03-28" in params
         assert "fred" in params
 
-# ── update_pipeline_state ──────────────────────────────────────────────────────
 
 class TestUpdatePipelineState:
     def test_sql_updates_both_watermark_and_etag(self):

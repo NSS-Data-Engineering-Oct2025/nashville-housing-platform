@@ -1,16 +1,3 @@
--- models/intermediate/int_crime_index.sql
---
--- Annual crime rate per zip, normalized by residential population.
--- Administrative entries (police inquiries, lost/found property, transport,
--- natural deaths, etc.) are excluded — these inflated zip-level rates,
--- particularly in high-activity areas like downtown Nashville (37213).
---
--- crime_category is defined in stg_crime_incidents and covers:
---   Violent, Property, Drug, Other (all included here)
---   Administrative                  (excluded here)
---
--- Grain: one row per zip_code + incident_year
--- Downstream: fct_opportunity_score (safety_score signal)
 
 with crimes as (
 
@@ -21,9 +8,6 @@ with crimes as (
 
     from {{ ref('stg_crime_incidents') }}
 
-    -- Exclude non-criminal administrative entries.
-    -- This is the primary fix for inflated downtown crime rates.
-    -- POLICE INQUIRY alone accounted for ~167k of ~466k total incidents.
     where crime_category != 'Administrative'
 
 ),

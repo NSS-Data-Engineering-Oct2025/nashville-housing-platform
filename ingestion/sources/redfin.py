@@ -15,7 +15,7 @@
 import gzip
 import os
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 import polars as pl
@@ -240,7 +240,7 @@ def parse_redfin(tmp_path: str) -> pl.DataFrame:
     ])
 
     # Add ingested_at timestamp
-    ingested_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    ingested_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
 
     # Select and rename final columns — drop REGION, METRO, COUNTY, CITY
     df = df.select([

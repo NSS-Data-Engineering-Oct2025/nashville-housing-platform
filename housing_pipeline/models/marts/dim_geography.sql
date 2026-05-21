@@ -1,4 +1,3 @@
--- models/marts/dim_geography.sql
 
 with demographics as (
 

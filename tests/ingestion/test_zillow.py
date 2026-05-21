@@ -1,14 +1,3 @@
-# tests/ingestion/test_zillow.py
-#
-# Unit tests for ingestion/sources/zillow.py.
-#
-# melt_zillow: most complex transform in the ingestion layer.
-#   Wide-format CSV (one column per month) → long format (one row per zip/month).
-#   Tests cover: TN state filter, date column detection, output schema,
-#   null value dropping, and the ValueError guard for missing date columns.
-#
-# apply_watermark: pure Polars — filters to rows newer than the watermark.
-#   Zillow's version takes a metric_type argument (for logging) unlike Redfin's.
 
 from datetime import date
 
@@ -21,20 +10,11 @@ from ingestion.sources.zillow import (
 )
 
 
-# ── Test data helpers ──────────────────────────────────────────────────────────
-
 def _make_wide_df(
     regions: list[dict],
     date_cols: list[str] | None = None,
 ) -> pl.DataFrame:
-    """
-    Build a mock Zillow wide-format DataFrame for transform tests.
-
-    Args:
-        regions:   List of dicts with RegionName, State, Metro, CountyName keys.
-        date_cols: List of date strings in YYYY-MM-DD format to use as columns.
-                   Defaults to two months.
-    """
+    
     if date_cols is None:
         date_cols = ["2024-01-31", "2024-02-29"]
 
@@ -50,21 +30,18 @@ def _make_wide_df(
         "CountyName": [r.get("CountyName", "Davidson") for r in regions],
     }
 
-    # Add date columns with dummy values
     for col in date_cols:
         base[col] = [450000.0 + i * 1000 for i in range(len(regions))]
 
     return pl.DataFrame(base)
 
 
-# ── melt_zillow ────────────────────────────────────────────────────────────────
 
 class TestMeltZillow:
     def test_filters_to_tennessee_only(self):
-        """Non-TN rows must be dropped before the melt."""
         df = _make_wide_df([
             {"RegionName": "37203", "State": "TN"},
-            {"RegionName": "28203", "State": "NC"},   # North Carolina — must be dropped
+            {"RegionName": "28203", "State": "NC"},   
         ])
         result = melt_zillow(df, "ZHVI")
         assert all(result["state"] == "TN")
@@ -95,7 +72,6 @@ class TestMeltZillow:
             regions=[{"RegionName": "37203", "State": "TN"}],
             date_cols=["2024-01-31", "2024-02-29"],
         )
-        # Override second date column with null
         df = df.with_columns(pl.lit(None).cast(pl.Float64).alias("2024-02-29"))
 
         result = melt_zillow(df, "ZHVI")
@@ -103,7 +79,6 @@ class TestMeltZillow:
         assert result["value"][0] is not None
 
     def test_no_date_columns_raises_value_error(self):
-        """Zillow changing their CSV schema should fail loudly, not silently."""
         df = pl.DataFrame({
             "RegionID":   [1],
             "SizeRank":   [1],
@@ -120,7 +95,6 @@ class TestMeltZillow:
             melt_zillow(df, "ZHVI")
 
     def test_wide_to_long_row_count(self):
-        """Two zips × two date columns = four rows (before null drop)."""
         df = _make_wide_df(
             regions=[
                 {"RegionName": "37203", "State": "TN"},
@@ -134,11 +108,9 @@ class TestMeltZillow:
     def test_period_month_is_date_type(self):
         df = _make_wide_df([{"RegionName": "37203", "State": "TN"}])
         result = melt_zillow(df, "ZHVI")
-        # .year on a Polars Date value confirms the type
         assert result["period_month"][0].year == 2024
 
 
-# ── apply_watermark ────────────────────────────────────────────────────────────
 
 class TestApplyWatermark:
     def _make_df(self) -> pl.DataFrame:

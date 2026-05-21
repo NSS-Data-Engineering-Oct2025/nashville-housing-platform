@@ -22,7 +22,7 @@
 # Connection handling: all Snowflake connections go through get_snowflake_conn()
 # in utils.py — no direct snowflake.connector calls in this module.
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 import polars as pl
@@ -232,7 +232,7 @@ def fetch_zip_vintage(year: int) -> pl.DataFrame:
         "zip code tabulation area": "zcta",
     })
 
-    ingested_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    ingested_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
 
     df = df.select([
         pl.col("zcta"),
@@ -306,7 +306,7 @@ def fetch_county_vintage(year: int) -> pl.DataFrame:
         (pl.col("state_fips") + pl.col("county_fips_short")).alias("county_fips")
     )
 
-    ingested_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    ingested_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
 
     df = df.select([
         pl.col("county_fips"),

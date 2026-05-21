@@ -1,4 +1,3 @@
--- models/intermediate/int_market_activity.sql
 
 with redfin as (
 

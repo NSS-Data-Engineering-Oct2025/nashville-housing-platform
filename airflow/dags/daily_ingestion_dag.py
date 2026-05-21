@@ -4,11 +4,10 @@ import os
 import subprocess
 from datetime import datetime, timedelta
 
-from airflow import DAG
 from airflow.operators.python import PythonOperator
-
 from dag_utils import notify_slack_failure, notify_slack_success, write_audit_log
 
+from airflow import DAG
 from ingestion.sources.census import ingest_census
 from ingestion.sources.crime import ingest_crime
 from ingestion.sources.fred import ingest_fred
@@ -59,32 +58,19 @@ with DAG(
         context["ti"].xcom_push(key="fred_rows", value=rows)
 
     def run_dbt_task(**context):
-        """
-        Run dbt run + dbt test, then parse run_results.json for test counts.
-
-        dbt writes target/run_results.json after every command — it is
-        overwritten on each run. Parsing AFTER dbt test captures test results,
-        not model run results.
-
-        Test counts are pushed to XCom so write_audit_log can record them
-        in PIPELINE_AUDIT.dbt_tests_run / dbt_tests_passed.
-        """
-        # Step 1 — rebuild all models
+       
         subprocess.run(
             ["uv", "run", "dbt", "run"],
             cwd=DBT_DIR,
             check=True,
         )
 
-        # Step 2 — run all data tests (DAG fails here if any test fails)
         subprocess.run(
             ["uv", "run", "dbt", "test"],
             cwd=DBT_DIR,
             check=True,
         )
 
-        # Step 3 — parse run_results.json written by dbt test
-        # Status values: "pass", "fail", "warn", "error"
         results_path = f"{DBT_DIR}/target/run_results.json"
         try:
             with open(results_path) as f:

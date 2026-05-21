@@ -44,11 +44,7 @@ def main():
 
     reader = csv.DictReader(io.StringIO(response.text), delimiter="|")
 
-    # Track best county per zip by largest INTERSECTION area (AREALAND_PART)
-    # AREALAND_PART = land area of overlap between this ZCTA and this county
-    # This is the correct field — AREALAND_ZCTA5_20 is the ZCTA's total area
-    # and is identical across all county rows for the same zip, making it useless
-    # for disambiguation.
+ 
     best_county: dict[str, tuple[str, int]] = {}
 
     for row in reader:
@@ -63,7 +59,6 @@ def main():
         if zcta not in best_county or area > best_county[zcta][1]:
             best_county[zcta] = (county_geoid, area)
 
-    # Build seed rows from deduplicated zip→county mapping
     valid_zips = []
     zip_regions = []
 
@@ -83,7 +78,6 @@ def main():
             "county_fips": county_geoid,
         })
 
-    # Write seeds
     seeds_dir = Path("housing_pipeline/seeds")
     seeds_dir.mkdir(exist_ok=True)
 

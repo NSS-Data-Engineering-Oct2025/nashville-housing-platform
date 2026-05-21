@@ -1,11 +1,3 @@
--- models/marts/fct_monthly_zip.sql
---
--- Wide fact table joining Redfin market activity, Zillow valuation metrics,
--- and FRED 30-year mortgage rate at zip + month grain.
---
--- Spine: int_market_activity (Redfin weekly aggregated to monthly zip level)
--- Zillow: pivoted from long to wide, date-truncated to month-start for join
--- FRED:   weekly rates averaged to monthly — national series, same rate per zip
 
 with market as (
 
@@ -44,8 +36,7 @@ zillow_pivot as (
 
 fred_monthly as (
 
-    -- Average weekly rates within each calendar month.
-    -- Typically 4-5 observations per month depending on Thursday count.
+    
     select
         date_trunc('month', observation_date)   as period_month,
         round(avg(rate), 2)                     as avg_mortgage_rate

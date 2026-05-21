@@ -1,17 +1,3 @@
-# tests/ingestion/test_fred.py
-#
-# Unit tests for ingestion/sources/fred.py.
-#
-# fetch_observations is the core function — it transforms raw FRED API
-# JSON into a typed Polars DataFrame. Tests cover:
-#   - Correct output schema
-#   - Empty observation list → empty DataFrame
-#   - FRED missing sentinel "." → row dropped before float cast
-#   - Rate cast to Float64
-#   - series_id literal always "MORTGAGE30US"
-#
-# ingest_fred orchestrates fetch → delete → write → watermark.
-# Tests verify the orchestration logic via mocked sub-functions.
 
 from datetime import date
 from unittest.mock import MagicMock, patch
@@ -25,8 +11,6 @@ from ingestion.sources.fred import (
     ingest_fred,
 )
 
-
-# ── _is_retryable ──────────────────────────────────────────────────────────────
 
 class TestIsRetryable:
     def test_transport_error_is_retryable(self):
@@ -53,8 +37,6 @@ class TestIsRetryable:
     def test_generic_exception_is_not_retryable(self):
         assert _is_retryable(ValueError("bad input")) is False
 
-
-# ── fetch_observations ─────────────────────────────────────────────────────────
 
 def _mock_fred_response(observations: list[dict]) -> MagicMock:
     """Helper: build a mock httpx response with the given observations list."""
@@ -115,7 +97,6 @@ class TestFetchObservations:
         assert df["series_id"][0] == "MORTGAGE30US"
 
 
-# ── ingest_fred ────────────────────────────────────────────────────────────────
 
 def _sample_fred_df() -> pl.DataFrame:
     return pl.DataFrame({

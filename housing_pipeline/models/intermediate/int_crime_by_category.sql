@@ -1,15 +1,3 @@
--- models/intermediate/int_crime_by_category.sql
---
--- Annual crime rate per zip per crime category, normalized by population.
--- Powers the crime type filter in the Streamlit dashboard Crime section.
--- Administrative entries excluded — same policy as int_crime_index.
---
--- crime_category values: 'Violent', 'Property', 'Drug', 'Other'
--- (Administrative is excluded, never appears in output)
---
--- Grain: one row per zip_code + incident_year + crime_category
--- Downstream: dashboard/app.py load_crime_by_category()
-
 with crimes as (
 
     select

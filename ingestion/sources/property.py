@@ -23,7 +23,7 @@
 # Connection handling: all Snowflake connections go through get_snowflake_conn()
 # in utils.py — no direct snowflake.connector calls in this module.
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import polars as pl
@@ -281,7 +281,7 @@ def transform_parcels(df: pl.DataFrame) -> pl.DataFrame:
         pl.col("LUCode").cast(pl.Utf8),
     ])
 
-    ingested_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    ingested_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
 
     df = df.select([
         pl.col("APN").alias("apn"),

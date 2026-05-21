@@ -17,10 +17,6 @@ clean-targets:
   - "target"
   - "dbt_packages"
 
-# ── Model materialization and schema routing ──────────────────────────────────
-# generate_schema_name.sql macro ensures each folder writes to its own schema
-# (STAGING, INTERMEDIATE, MARTS) rather than prefixing with the target schema name.
-
 models:
   housing_pipeline:
 
@@ -36,7 +32,6 @@ models:
       +materialized: table
       +schema: MARTS
 
-# ── Seed configuration ────────────────────────────────────────────────────────
 seeds:
   housing_pipeline:
     +schema: RAW
