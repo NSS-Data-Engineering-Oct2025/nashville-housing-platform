@@ -1,5 +1,3 @@
--- The grain of stg_census_county is county_fips + vintage_year.
--- Fail if any combination appears more than once.
 
 select
     county_fips,

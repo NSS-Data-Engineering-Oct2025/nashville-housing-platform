@@ -1,25 +1,11 @@
-# tests/ingestion/test_permits.py
-#
-# Unit tests for ingestion/sources/permits.py.
-#
-# get_fetch_from_datetime: pure Python — no mocking needed.
-#   Tests the 7-day lookback logic and full-load fallback.
-#
-# transform_permits: core transformation — no I/O.
-#   Tests null Date_Issued dropping, Unix ms → Datetime conversion,
-#   column renaming, and nullable construction_cost.
 
 from ingestion.sources.permits import (
     get_fetch_from_datetime,
     transform_permits,
 )
 
-# Known Unix millisecond timestamp used in transform tests.
-# 1672574400000 ms = 2023-01-01 12:00:00 UTC = 2023-01-01 06:00:00 CST
 _TS_MS = 1672574400000
 
-
-# ── get_fetch_from_datetime ────────────────────────────────────────────────────
 
 class TestGetFetchFromDatetime:
     def test_no_watermark_returns_full_load_date(self):
@@ -27,22 +13,18 @@ class TestGetFetchFromDatetime:
         assert result == "2020-01-01T00:00:00"
 
     def test_watermark_subtracts_7_day_lookback(self):
-        # 2024-03-15 minus 7 days = 2024-03-08
         result = get_fetch_from_datetime("2024-03-15T00:00:00")
         assert result == "2024-03-08T00:00:00"
 
     def test_lookback_crosses_month_boundary(self):
-        # 2024-03-05 minus 7 days = 2024-02-27
         result = get_fetch_from_datetime("2024-03-05T00:00:00")
         assert result == "2024-02-27T00:00:00"
 
     def test_lookback_crosses_year_boundary(self):
-        # 2024-01-03 minus 7 days = 2023-12-27
         result = get_fetch_from_datetime("2024-01-03T00:00:00")
         assert result == "2023-12-27T00:00:00"
 
 
-# ── transform_permits ──────────────────────────────────────────────────────────
 
 def _make_records(overrides: list[dict]) -> list[dict]:
     """
@@ -83,7 +65,6 @@ class TestTransformPermits:
     def test_date_issued_converted_from_unix_ms(self):
         """Date_Issued Unix ms must be converted to a Datetime column."""
         df = transform_permits(_make_records([{}]))
-        # Verify it's a datetime — .year attribute only exists on datetime values
         assert df["date_issued"][0].year == 2023
 
     def test_null_construction_cost_is_preserved(self):

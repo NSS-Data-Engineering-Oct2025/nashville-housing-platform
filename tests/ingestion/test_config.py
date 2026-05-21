@@ -1,19 +1,9 @@
-# tests/ingestion/test_config.py
-#
-# Unit tests for ingestion/config.py.
-# Tests the three field validators and snowflake_connect_kwargs().
-#
-# Each test instantiates Settings directly with keyword arguments.
-# Init kwargs take highest priority in Pydantic v2 BaseSettings —
-# they override env vars and env file values — so tests are isolated
-# regardless of what is in the developer's .env file.
 
 import pytest
 from pydantic import ValidationError
 
 from ingestion.config import Settings
 
-# ── Shared valid base kwargs — override individual fields per test ─────────────
 _VALID = dict(
     snowflake_account="testaccount.us-east-1",
     snowflake_user="test_user",
@@ -27,8 +17,6 @@ def _make(**overrides) -> Settings:
     """Instantiate Settings with test values, overriding specific fields."""
     return Settings(**{**_VALID, **overrides})
 
-
-# ── strip_https validator ──────────────────────────────────────────────────────
 
 class TestStripHttps:
     def test_strips_https_prefix(self):
@@ -44,7 +32,6 @@ class TestStripHttps:
         assert s.snowflake_account == "myaccount.us-east-1"
 
 
-# ── validate_env validator ─────────────────────────────────────────────────────
 
 class TestValidateEnv:
     def test_dev_is_accepted(self):
@@ -64,8 +51,6 @@ class TestValidateEnv:
             _make(pipeline_env="")
 
 
-# ── validate_webhook validator ─────────────────────────────────────────────────
-
 class TestValidateWebhook:
     def test_empty_webhook_is_valid(self):
         s = _make(slack_webhook_url="")
@@ -80,8 +65,6 @@ class TestValidateWebhook:
         with pytest.raises(ValidationError, match="must be an https://"):
             _make(slack_webhook_url="http://hooks.slack.com/test")
 
-
-# ── snowflake_connect_kwargs ───────────────────────────────────────────────────
 
 class TestSnowflakeConnectKwargs:
     def test_returns_all_required_keys(self):

@@ -23,7 +23,7 @@
 # Connection handling: all Snowflake connections through get_snowflake_conn()
 # in utils.py — no direct snowflake.connector calls in this module.
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import polars as pl
@@ -191,7 +191,7 @@ def transform_permits(records: list[dict]) -> pl.DataFrame:
     if dropped:
         logger.info(f"[permits] Dropped {dropped} rows with null Date_Issued")
 
-    ingested_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    ingested_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
 
     df = df.select([
         pl.col("Permit__").alias("permit_number"),

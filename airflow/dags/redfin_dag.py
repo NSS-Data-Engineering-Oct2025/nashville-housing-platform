@@ -2,12 +2,11 @@
 import os
 from datetime import datetime, timedelta
 
-from airflow import DAG
-from airflow.operators.python import PythonOperator
 from airflow.operators.bash import BashOperator
-
+from airflow.operators.python import PythonOperator
 from dag_utils import notify_slack_failure, notify_slack_success, write_audit_log
 
+from airflow import DAG
 from ingestion.sources.redfin import ingest_redfin
 
 PIPELINE_HOME = os.environ.get(

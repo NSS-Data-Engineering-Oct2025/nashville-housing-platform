@@ -1,18 +1,3 @@
-# tests/ingestion/test_crime.py
-#
-# Unit tests for ingestion/sources/crime.py.
-#
-# get_fetch_from_datetime: pure Python — tests the 30-day lookback logic.
-#
-# transform_crime: most complex function in the ingestion layer.
-#   Key transforms tested:
-#   - Empty DataFrame guard
-#   - Null and empty-string ZIP_Code rows dropped
-#   - ZIP_Code float string '37213.0' cleaned to '37213'
-#   - 'UNK' sentinel ZIP becomes null after cast and is dropped
-#   - Null Incident_Occurred rows dropped
-#   - Unix milliseconds converted to Datetime
-#   - Output column names are snake_case
 
 import polars as pl
 
@@ -21,11 +6,8 @@ from ingestion.sources.crime import (
     transform_crime,
 )
 
-# Known Unix millisecond timestamp: 1672531200000 ms = 2023-01-01 00:00:00 UTC
 _TS_MS = 1672531200000
 
-
-# ── get_fetch_from_datetime ────────────────────────────────────────────────────
 
 class TestGetFetchFromDatetime:
     def test_no_watermark_returns_full_history_start(self):
@@ -33,28 +15,20 @@ class TestGetFetchFromDatetime:
         assert result == "2010-01-01T00:00:00"
 
     def test_watermark_applies_30_day_lookback(self):
-        # 2024-03-31 minus 30 days = 2024-03-01
         result = get_fetch_from_datetime("2024-03-31T00:00:00")
         assert result == "2024-03-01T00:00:00"
 
     def test_lookback_crosses_year_boundary(self):
-        # 2024-01-15 minus 30 days = 2023-12-16
         result = get_fetch_from_datetime("2024-01-15T00:00:00")
         assert result == "2023-12-16T00:00:00"
 
     def test_lookback_crosses_month_boundary(self):
-        # 2024-02-10 minus 30 days = 2024-01-11
         result = get_fetch_from_datetime("2024-02-10T00:00:00")
         assert result == "2024-01-11T00:00:00"
 
 
-# ── transform_crime ────────────────────────────────────────────────────────────
-
 def _make_raw_df(rows: list[dict]) -> pl.DataFrame:
-    """
-    Build a raw DataFrame matching the ArcGIS FeatureServer response structure.
-    Columns mirror the OUT_FIELDS constant in crime.py.
-    """
+    
     return pl.DataFrame({
         "Incident_Occurred":  [r.get("Incident_Occurred") for r in rows],
         "Offense_Description": [r.get("Offense_Description") for r in rows],
@@ -121,7 +95,6 @@ class TestTransformCrime:
             "ZIP_Code": "37213.0",
         }])
         result = transform_crime(df)
-        # .year attribute confirms it's a proper datetime — not a raw integer
         assert result["incident_occurred"][0].year == 2023
 
     def test_all_invalid_zips_returns_empty(self):

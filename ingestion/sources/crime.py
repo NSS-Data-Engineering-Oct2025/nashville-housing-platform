@@ -25,7 +25,7 @@
 # Connection handling: all Snowflake connections go through get_snowflake_conn()
 # in utils.py — no direct snowflake.connector calls in this module.
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import polars as pl
@@ -309,7 +309,7 @@ def transform_crime(df: pl.DataFrame) -> pl.DataFrame:
         ).alias("Incident_Occurred")
     )
 
-    ingested_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    ingested_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
 
     df = df.select([
         pl.col("Incident_Occurred").alias("incident_occurred"),

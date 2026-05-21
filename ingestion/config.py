@@ -1,8 +1,3 @@
-# ingestion/config.py
-#
-# Module-level singleton: `from ingestion.config import settings`
-# Do not import the `Settings` class directly in source modules.
-
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -11,11 +6,10 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
-        case_sensitive=False,   # SNOWFLAKE_ACCOUNT == snowflake_account
-        extra="ignore",         # don't crash on unrecognized vars (e.g. Airflow-injected env vars)
+        case_sensitive=False,
+        extra="ignore",
     )
 
-    # ── Snowflake ──────────────────────────────────────────────────────────
     snowflake_account: str = Field(
         ...,
         description=(
@@ -42,19 +36,16 @@ class Settings(BaseSettings):
         ),
     )
 
-    # ── Census ────────────────────────────────────────────────────────────
     census_api_key: str = Field(
         ...,
         description="Free key from api.census.gov/data/signup.html",
     )
 
-    # ── FRED ──────────────────────────────────────────────────────────────
-    fred_api_key: str = Field(  
-    ...,
-    description="Free key from fred.stlouisfed.org/docs/api/api_key.html",
+    fred_api_key: str = Field(
+        ...,
+        description="Free key from fred.stlouisfed.org/docs/api/api_key.html",
     )
 
-    # ── Alerting ──────────────────────────────────────────────────────────
     slack_webhook_url: str = Field(
         default="",
         description=(
@@ -63,13 +54,10 @@ class Settings(BaseSettings):
         ),
     )
 
-    # ── Env tag ───────────────────────────────────────────────────────────
     pipeline_env: str = Field(
         default="dev",
         description="Runtime environment tag. Must be 'dev' or 'prod'.",
     )
-
-    # ── Validators ────────────────────────────────────────────────────────
 
     @field_validator("snowflake_account")
     @classmethod
@@ -94,28 +82,33 @@ class Settings(BaseSettings):
             )
         return v
 
-    # ── Connection helper ─────────────────────────────────────────────────
-
-    def snowflake_connect_kwargs(self) -> dict:
+    def snowflake_connect_kwargs(self, schema: str | None = None) -> dict:
         """
         Return kwargs dict for snowflake.connector.connect().
+
+        The optional `schema` parameter overrides the default snowflake_schema
+        setting for callers that need to connect to a non-RAW schema
+        (e.g. scripts/fetch_nashville_geojson.py connects to PUBLIC).
 
         Usage:
             import snowflake.connector
             from ingestion.config import settings
 
+            # Default schema (RAW)
             conn = snowflake.connector.connect(**settings.snowflake_connect_kwargs())
+
+            # Override schema
+            conn = snowflake.connector.connect(**settings.snowflake_connect_kwargs(schema="PUBLIC"))
         """
         return {
-            "account": self.snowflake_account,
-            "user": self.snowflake_user,
-            "password": self.snowflake_password,
-            "role": self.snowflake_role,
+            "account":   self.snowflake_account,
+            "user":      self.snowflake_user,
+            "password":  self.snowflake_password,
+            "role":      self.snowflake_role,
             "warehouse": self.snowflake_warehouse,
-            "database": self.snowflake_database,
-            "schema": self.snowflake_schema,
+            "database":  self.snowflake_database,
+            "schema":    schema if schema is not None else self.snowflake_schema,
         }
 
 
-# Instantiated once at import time — fails fast if any required var is missing.
-settings = Settings()
+settings = Settings()  # type: ignore[call-arg]

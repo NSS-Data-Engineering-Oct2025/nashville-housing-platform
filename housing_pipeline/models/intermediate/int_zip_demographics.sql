@@ -1,4 +1,3 @@
--- models/intermediate/int_zip_demographics.sql
 
 with census as (
 

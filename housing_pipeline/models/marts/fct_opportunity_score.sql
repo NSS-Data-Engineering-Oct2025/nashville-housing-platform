@@ -1,29 +1,3 @@
--- models/marts/fct_opportunity_score.sql
---
--- Composite opportunity score per zip using 7 normalized signals.
--- Each signal is min-max normalized to 0–100. Final score is the
--- unweighted average (dashboard allows re-weighting via sliders).
---
--- Signals:
---   1. affordability_score   — lower median sale price = higher score
---   2. market_speed_score    — lower median DOM = higher score
---   3. activity_score        — higher homes sold = higher score
---   4. income_score          — higher median household income = higher score
---   5. poverty_score         — lower poverty rate = higher score
---   6. safety_score          — lower crime incidents per 1k = higher score
---   7. permit_score          — more building permits issued = higher score
---
--- Data coverage notes:
---   Crime (safety_score): MNPD covers Davidson County only. 23 suburban zips
---     imputed with MSA average incidents_per_1k.
---   Permits (permit_score): Metro Codes covers Davidson County only. Suburban
---     zips imputed with MSA average permit_count.
---   Redfin: 5 zips have no market data. Market signals are null for these zips.
---
--- data_confidence reflects signal completeness per zip:
---   High    — both market (Redfin) and crime data present
---   Partial — one signal imputed (suburban crime or missing Redfin)
---   Low     — both market and crime data absent
 
 with latest_market as (
 
@@ -135,43 +109,36 @@ normalized as (
         permit_count,
         total_construction_cost,
 
-        -- affordability: lower price = higher score
         round(
             (1 - (median_sale_price - min(median_sale_price) over ())
                 / nullif(max(median_sale_price) over () - min(median_sale_price) over (), 0)
             ) * 100, 2
         )                           as affordability_score,
 
-        -- market speed: lower dom = higher score
         round(
             (1 - (median_dom - min(median_dom) over ())
                 / nullif(max(median_dom) over () - min(median_dom) over (), 0)
             ) * 100, 2
         )                           as market_speed_score,
 
-        -- activity: higher homes sold = higher score
         round(
             (median_homes_sold - min(median_homes_sold) over ())
             / nullif(max(median_homes_sold) over () - min(median_homes_sold) over (), 0)
             * 100, 2
         )                           as activity_score,
 
-        -- income: higher income = higher score
         round(
             (median_household_income - min(median_household_income) over ())
             / nullif(max(median_household_income) over () - min(median_household_income) over (), 0)
             * 100, 2
         )                           as income_score,
 
-        -- poverty: lower rate = higher score
         round(
             (1 - (poverty_rate - min(poverty_rate) over ())
                 / nullif(max(poverty_rate) over () - min(poverty_rate) over (), 0)
             ) * 100, 2
         )                           as poverty_score,
 
-        -- safety: lower crime = higher score
-        -- suburban zips with no MNPD data imputed with MSA average
         round(
             (1 - (coalesce(incidents_per_1k, avg(incidents_per_1k) over ())
                     - min(coalesce(incidents_per_1k, 0)) over ())
@@ -179,8 +146,6 @@ normalized as (
             ) * 100, 2
         )                           as safety_score,
 
-        -- permit momentum: more permits = higher score
-        -- suburban zips with no Metro Codes data imputed with MSA average
         round(
             (coalesce(permit_count, avg(permit_count) over ())
                 - min(permit_count) over ())
@@ -218,8 +183,6 @@ scored as (
         safety_score,
         permit_score,
 
-        -- unweighted average of all 7 signals (0–100 range preserved)
-        -- dashboard sliders recompute this client-side with custom weights
         round(
             (
                 coalesce(affordability_score, 50)

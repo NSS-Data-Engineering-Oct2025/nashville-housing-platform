@@ -16,7 +16,7 @@
 # Connection handling: all Snowflake connections through get_snowflake_conn()
 # in utils.py — no direct snowflake.connector calls in this module.
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 import polars as pl
@@ -120,7 +120,7 @@ def fetch_observations(observation_start: str) -> pl.DataFrame:
     if dropped:
         logger.info(f"[fred] Dropped {dropped} rows with missing sentinel '.'")
 
-    ingested_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    ingested_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
 
     df = df.select([
         pl.col("observation_date").str.to_date("%Y-%m-%d"),

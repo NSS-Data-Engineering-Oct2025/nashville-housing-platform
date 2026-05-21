@@ -1,12 +1,3 @@
-# tests/ingestion/test_census.py
-#
-# Unit tests for ingestion/sources/census.py.
-#
-# All three tested functions are pure Python / pure Polars — no I/O or mocking.
-#
-# get_vintages_to_fetch: watermark-driven vintage selection logic.
-# _parse_census_response: parses Census API list-of-lists into a DataFrame.
-# _apply_sentinel_and_cast: replaces -666666666 sentinel and casts to Float64.
 
 import polars as pl
 
@@ -19,8 +10,6 @@ from ingestion.sources.census import (
     get_vintages_to_fetch,
 )
 
-
-# ── get_vintages_to_fetch ──────────────────────────────────────────────────────
 
 class TestGetVintagesToFetch:
     def test_no_watermark_returns_all_vintages(self):
@@ -47,8 +36,6 @@ class TestGetVintagesToFetch:
         result = get_vintages_to_fetch(None)
         assert result == sorted(result)
 
-
-# ── _parse_census_response ─────────────────────────────────────────────────────
 
 class TestParseCensusResponse:
     def test_first_row_becomes_column_headers(self):
@@ -80,8 +67,6 @@ class TestParseCensusResponse:
         df = _parse_census_response(data)
         assert df["B19013_001E"].dtype == pl.Utf8
 
-
-# ── _apply_sentinel_and_cast ───────────────────────────────────────────────────
 
 class TestApplySentinelAndCast:
     def _make_df(self, income, poverty, population):
